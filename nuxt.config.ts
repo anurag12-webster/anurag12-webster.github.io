@@ -10,7 +10,8 @@ export default defineNuxtConfig({
   },
 
   site: {
-    url: 'https://anuragkanade.com',
+    // The bare domain redirects here, so canonical and share URLs use www
+    url: 'https://www.anuragkanade.com',
     name: 'Anurag Kanade',
   },
 
@@ -25,14 +26,17 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'I work on ASR, TTS, NLP, and Machine Learning.' },
       ],
       link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..800&display=swap',
         },
         {
           rel: 'stylesheet',
@@ -43,15 +47,15 @@ export default defineNuxtConfig({
   },
 
   content: {
-    highlight: {
-      theme: {
-        default: 'github-light',
-        dark: 'github-dark',
-      },
-      langs: ['python', 'javascript', 'typescript', 'bash', 'json', 'yaml', 'c', 'cpp'],
-    },
     build: {
       markdown: {
+        highlight: {
+          theme: {
+            default: 'github-dark-default',
+            dark: 'github-dark-default',
+          },
+          langs: ['python', 'javascript', 'typescript', 'bash', 'json', 'yaml', 'c', 'cpp'],
+        },
         remarkPlugins: {
           'remark-math': {},
         },
@@ -74,8 +78,15 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       routes: [
+        '/',
+        '/blog',
+        '/work',
+        '/resume',
+        '/sitemap.xml',
+        '/search.json',
         '/resources',
         '/r',
+        '/blog/abliterating-a-diffusion-llm',
         '/blog/gpu-architecture-notes',
         '/blog/neural-audio-codec-rvq',
         '/blog/shrinking-full-duplex-speech',

@@ -129,7 +129,7 @@ $$D = \mathbb{E}_{\mathbf{x}}\left[\|\mathbf{x} - Q(\mathbf{x})\|_2^2\right]$$
 
 ## Residual Vector Quantization
 
-![Residual Vector Quantization (RVQ) Architecture](https://notesbylex.com/_media/rvq.png)
+![Three-stage residual quantizer on a 16-value toy signal. Each stage encodes what the last one missed, so the error falls from 34% to 20% to 11% of the input.](/rvq-three-stages.svg)
 
 *Figure 3: Residual Vector Quantization (RVQ) Architecture*
 

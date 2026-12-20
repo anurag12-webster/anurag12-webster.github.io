@@ -9,7 +9,7 @@
     </ClientOnly>
   </div>
 
-  <div v-else class="code-block">
+  <div v-else class="code-block dark">
     <div class="code-header">
       <span class="code-lang">{{ filename || language || 'code' }}</span>
       <button class="code-copy" type="button" @click="copyCode">
@@ -23,7 +23,7 @@
         {{ copied ? 'Copied' : 'Copy' }}
       </button>
     </div>
-    <pre :class="props.class"><slot /></pre>
+    <pre :class="props.class" tabindex="0"><slot /></pre>
   </div>
 </template>
 
@@ -57,7 +57,7 @@ const isWide = props.meta?.split(/\s+/).includes('wide') ?? false
 
 const MERMAID_THEMES = {
   light: {
-    fontFamily: "'DM Mono', 'Courier New', monospace",
+    fontFamily: "'Geist', system-ui, sans-serif",
     fontSize: '14px',
     background: '#ffffff',
     primaryColor: '#f7f7f7',
@@ -70,7 +70,7 @@ const MERMAID_THEMES = {
     clusterBorder: '#e5e5e5',
   },
   dark: {
-    fontFamily: "'DM Mono', 'Courier New', monospace",
+    fontFamily: "'Geist', system-ui, sans-serif",
     fontSize: '14px',
     background: '#0c0c0c',
     primaryColor: '#161616',
@@ -141,11 +141,11 @@ if (import.meta.client && props.language === 'mermaid') {
 /* Wide diagrams (marked ```mermaid wide) break out of the narrow prose
    column and render at native size instead of being force-shrunk. */
 .prose-mermaid--wide {
-  width: 100vw;
-  max-width: 1200px;
+  width: min(100vw - 3rem, 1280px);
   position: relative;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 1;
   box-sizing: border-box;
   justify-content: flex-start;
 }

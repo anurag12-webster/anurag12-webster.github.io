@@ -1,158 +1,73 @@
 <template>
   <div class="page-container">
     <header class="page-header">
-      <h1>Work</h1>
-      <p>Models and datasets I've published, plus open-source pull requests merged into projects I don't maintain.</p>
+      <h1 class="lede">Models and datasets I've published, plus open-source pull requests merged into projects I don't maintain.</h1>
     </header>
 
-    <div class="filter-row">
-      <label v-for="f in filterTypes" :key="f.key" class="filter-toggle" :class="{ dim: !activeFilters[f.key] }">
-        <input type="checkbox" v-model="activeFilters[f.key]">
-        <span>{{ f.label }}</span>
-      </label>
+    <PostGallery :posts="featured" class="work-gallery rise" style="--i: 0" />
+
+    <div class="list-head">
+      <h2>All work</h2>
+      <div class="segments" role="group" aria-label="Show">
+        <button v-for="f in filters" :id="f.id" :key="f.id" type="button" :aria-pressed="filter === f.id" @click="choose(f.id)">{{ f.label }}</button>
+      </div>
     </div>
 
-    <ul class="post-list writing-list">
-      <li v-for="item in filteredItems" :key="item.link" class="post-item">
-        <a :href="item.link" target="_blank" rel="noopener noreferrer">
-          <span class="post-title">{{ item.title }}</span>
-          <span class="post-meta">{{ item.repo || typeLabel(item.type) }}</span>
-        </a>
-      </li>
-    </ul>
+    <div class="list-tools">
+      <p class="count-line" role="status"><span>{{ shown.length }}</span> {{ shown.length === 1 ? 'project' : 'projects' }}</p>
+      <ListSearch v-model="query" label="Search work" />
+    </div>
 
-    <p v-if="filteredItems.length === 0" class="work-empty">Nothing matches the selected filters.</p>
+    <div v-if="shown.length" class="table">
+      <div class="table-head" aria-hidden="true">
+        <span>Title</span><span>Description</span><span>Type</span><span>Source</span>
+      </div>
+      <ul>
+        <li v-for="item in shown" :key="item.link" class="table-row" :class="{ expanded: expanded === item.link }">
+          <CoverArt :path="item.link" />
+          <a :href="item.link" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+          <p>{{ item.desc }}</p>
+          <span>{{ workLabel(item.type) }}</span>
+          <span>{{ workSource(item) }}</span>
+          <button
+            type="button"
+            class="more-btn"
+            :aria-expanded="expanded === item.link"
+            :aria-label="`Show the full text for ${item.title}`"
+            @click="expanded = expanded === item.link ? null : item.link"
+          />
+        </li>
+      </ul>
+    </div>
+    <p v-else class="list-empty">Nothing matches “{{ query.trim() }}”.</p>
   </div>
 </template>
 
 <script setup>
 const HF_AUTHOR = 'edwixx'
 
-const filterTypes = [
-  { key: 'model', label: 'Models' },
-  { key: 'dataset', label: 'Datasets' },
-  { key: 'contribution', label: 'Contributions' },
+const route = useRoute()
+
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'models', label: 'Models', type: 'model' },
+  { id: 'datasets', label: 'Datasets', type: 'dataset' },
+  { id: 'contributions', label: 'Contributions', type: 'contribution' },
 ]
+const filter = ref('all')
+const query = ref('')
+const expanded = ref(null)
 
-const activeFilters = reactive({ model: true, dataset: true, contribution: true })
+function choose(id) {
+  filter.value = id
+  history.replaceState(history.state, '', id === 'all' ? route.path : `#${id}`)
+}
 
-const staticModels = [
-  {
-    id: 'edwixx/diffusiongemma-26B-A4B-it-HERETIC-Uncensored',
-    title: 'DiffusionGemma 26B A4B IT — HERETIC (Uncensored)',
-    desc: 'Abliterated, uncensored fine-tune of Google\'s diffusion_gemma 26B MoE model for text generation.',
-    link: 'https://huggingface.co/edwixx/diffusiongemma-26B-A4B-it-HERETIC-Uncensored',
-  },
-  {
-    id: 'edwixx/omnivoice-brpt-v15',
-    title: 'OmniVoice BR-PT v1.5',
-    desc: 'Brazilian Portuguese text-to-speech checkpoint fine-tuned from k2-fsa/OmniVoice.',
-    link: 'https://huggingface.co/edwixx/omnivoice-brpt-v15',
-  },
-  {
-    id: 'edwixx/whisper-large-hebrew-finetune',
-    title: 'Whisper Large Hebrew Fine-tune',
-    desc: 'Whisper large fine-tuned on Hebrew speech from the Whisper Fine-Tuning Event, trained on google/fleurs.',
-    link: 'https://huggingface.co/edwixx/whisper-large-hebrew-finetune',
-  },
-  {
-    id: 'edwixx/miraTTS-hindi',
-    title: 'MiraTTS Hindi',
-    desc: 'Qwen2-based text-to-speech model fine-tuned for Hindi from YatharthS/MiraTTS.',
-    link: 'https://huggingface.co/edwixx/miraTTS-hindi',
-  },
-  {
-    id: 'edwixx/fish_speech_hindi_lora',
-    title: 'Fish Speech Hindi LoRA',
-    desc: 'LoRA adapter for Fish Speech (dual_ar architecture) adapted for Hindi speech synthesis.',
-    link: 'https://huggingface.co/edwixx/fish_speech_hindi_lora',
-  },
-  {
-    id: 'edwixx/qwen3-8b-triton',
-    title: 'Qwen3-8B Triton',
-    desc: 'Qwen3-8B fine-tune for generating Triton kernel code, trained on English and Chinese data.',
-    link: 'https://huggingface.co/edwixx/qwen3-8b-triton',
-  },
-]
-
-const datasets = [
-  {
-    title: 'Triton Kernel Code Dataset',
-    desc: 'Triton kernel bodies and CUDA→Triton translation pairs for fine-tuning code models.',
-    link: 'https://huggingface.co/datasets/edwixx/triton-code-dataset',
-  },
-  {
-    title: 'Aesthetic Images',
-    desc: '7.9k+ filtered high-aesthetic images for diffusion and image-text alignment models.',
-    link: 'https://huggingface.co/datasets/edwixx/aesthetic-images',
-  },
-  {
-    title: 'Brazilian Portuguese TTS',
-    desc: '≈150 hours of multi-speaker Brazilian Portuguese for text-to-speech synthesis.',
-    link: 'https://huggingface.co/datasets/edwixx/brazilian-portuguese-TTS',
-  },
-  {
-    title: 'Obama Voice Sample Dataset',
-    desc: '25+ minutes of clean 24kHz speech from public addresses, optimized for RVC training.',
-    link: 'https://huggingface.co/datasets/ModelsLab/Obama-Sample-Dataset',
-  },
-  {
-    title: 'Speech Dataset International',
-    desc: 'Multilingual speech dataset for TTS and speech synthesis research.',
-    link: 'https://huggingface.co/datasets/edwixx/Speech-Dataset-International',
-  },
-].map(d => ({ ...d, type: 'dataset' }))
-
-const contributions = [
-  {
-    title: 'Reject instructions changes on locked native duplex sessions',
-    repo: 'vllm-project/vllm-omni',
-    desc: 'Bugfix in the speech-to-speech duplex session handling.',
-    link: 'https://github.com/vllm-project/vllm-omni/pull/6318',
-  },
-  {
-    title: 'Prevent DiffusionResultPump crash on cancelled futures',
-    repo: 'vllm-project/vllm-omni',
-    desc: 'Bugfix for a crash when diffusion result futures are cancelled mid-flight.',
-    link: 'https://github.com/vllm-project/vllm-omni/pull/5983',
-  },
-  {
-    title: 'Add SFX support to ModelsLabTools',
-    repo: 'agno-agi/agno',
-    desc: 'Sound-effect generation support for the ModelsLab tools integration.',
-    link: 'https://github.com/agno-agi/agno/pull/4361',
-  },
-  {
-    title: 'Enigma profiler v1',
-    repo: 'Klyne-org/Enigma-DSL',
-    desc: 'First version of a profiler for the Enigma DSL.',
-    link: 'https://github.com/Klyne-org/Enigma-DSL/pull/26',
-  },
-  {
-    title: 'Fix Python version for failing CI tests',
-    repo: 'Klyne-org/Enigma-DSL',
-    desc: 'CI fix to unblock the test suite.',
-    link: 'https://github.com/Klyne-org/Enigma-DSL/pull/23',
-  },
-  {
-    title: 'Drop Python 3.10 support, keep 3.11–3.13',
-    repo: 'Klyne-org/Enigma-Dialect',
-    desc: 'Compatibility cleanup for supported Python versions.',
-    link: 'https://github.com/Klyne-org/Enigma-Dialect/pull/8',
-  },
-  {
-    title: 'Add release wheel build workflow',
-    repo: 'Klyne-org/Enigma-Dialect',
-    desc: 'CI workflow to build and publish release wheels.',
-    link: 'https://github.com/Klyne-org/Enigma-Dialect/pull/7',
-  },
-  {
-    title: 'Document English-only language support in README',
-    repo: 'MisoLabsAI/MisoTTS',
-    desc: 'Docs fix clarifying language support scope.',
-    link: 'https://github.com/MisoLabsAI/MisoTTS/pull/9',
-  },
-].map(c => ({ ...c, type: 'contribution' }))
+// /work#datasets opens with that filter on; the server never sees the hash
+onMounted(() => {
+  const id = route.hash.slice(1)
+  if (filters.some(f => f.id === id)) filter.value = id
+})
 
 const models = ref(staticModels.map(m => ({ ...m, type: 'model' })))
 
@@ -193,59 +108,25 @@ onMounted(async () => {
   }
 })
 
-const filteredItems = computed(() =>
-  [...models.value, ...datasets, ...contributions].filter(item => activeFilters[item.type]),
-)
+// The first two models, then the top dataset and contribution
+const featured = [...staticModels.slice(0, 2).map(m => ({ ...m, type: 'model' })), datasets[0], contributions[0]].map(w => ({
+  path: w.link,
+  title: w.title,
+  description: w.desc,
+  categories: [workLabel(w.type)],
+  source: workSource(w),
+}))
 
-function typeLabel(type) {
-  return { model: 'Model', dataset: 'Dataset', contribution: 'PR' }[type]
-}
-
-useSeoMeta({
-  title: 'Work — Anurag Kanade',
-  description: 'Models and datasets published on Hugging Face, plus open-source contributions.',
+const shown = computed(() => {
+  const type = filters.find(f => f.id === filter.value).type
+  const patterns = wordPatterns(query.value)
+  return [...models.value, ...datasets, ...contributions].filter(w => (!type || w.type === type) && matchesWork(w, patterns))
 })
+
+usePageSeo({
+  title: 'Work: open speech models and datasets — Anurag Kanade',
+  description: 'Open speech and language models, including Halo Voice 1.1B and Rápido TTS, plus datasets on Hugging Face and merged pull requests to vLLM-Omni, Agno, and other projects.',
+})
+
+defineOgImage('ShareCard', { title: 'Open models, datasets, and pull requests', category: 'Work', cover: staticModels[0].link })
 </script>
-
-<style scoped>
-/* Filter row — same compact, quiet register as the rest of the page */
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.5rem;
-  row-gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8125rem;
-  color: var(--fg-muted);
-  cursor: pointer;
-  user-select: none;
-  transition: color var(--duration) var(--ease-out);
-}
-
-.filter-toggle.dim {
-  color: var(--fg-subtle);
-}
-
-.filter-toggle:not(.dim) {
-  color: var(--fg);
-}
-
-.filter-toggle input {
-  accent-color: var(--fg);
-  width: 13px;
-  height: 13px;
-  cursor: pointer;
-}
-
-.work-empty {
-  color: var(--fg-muted);
-  font-size: 0.875rem;
-  padding: 1rem 0;
-}
-</style>

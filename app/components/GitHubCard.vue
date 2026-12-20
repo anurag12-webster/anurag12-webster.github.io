@@ -60,10 +60,18 @@ async function onEnter() {
   if (fetched) return
   fetched = true
 
+  const getJson = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null)
   const [profileData, contribData] = await Promise.all([
-    fetch(`https://api.github.com/users/${USERNAME}`).then(r => r.json()),
-    fetch(`https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`).then(r => r.json()),
+    getJson(`https://api.github.com/users/${USERNAME}`),
+    getJson(`https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`),
   ])
+
+  // Rate-limited or offline: drop the card and leave the plain link. Next hover tries again.
+  if (!profileData) {
+    fetched = false
+    show.value = false
+    return
+  }
 
   profile.value = profileData
 

@@ -82,12 +82,12 @@ const filtered = computed(() => {
   })
 })
 
-useSeoMeta({
-  title: 'Resources — Anurag Kanade',
+usePageSeo({
+  title: 'Free ML resources — Anurag Kanade',
   description: 'Free notes, cheatsheets, datasets and code on ML, speech and GPUs.',
-  ogTitle: 'Free ML resources — Anurag Kanade',
-  ogDescription: 'Free notes, cheatsheets, datasets and code on ML, speech and GPUs.',
 })
+
+defineOgImage('ShareCard', { title: 'Free notes, cheatsheets, datasets and code', category: 'Resources', cover: '/blog/tts-datasets' })
 </script>
 
 <style scoped>

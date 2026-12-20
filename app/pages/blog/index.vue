@@ -1,36 +1,33 @@
 <template>
   <div class="page-container">
     <header class="page-header">
-      <h1>Writing</h1>
-      <p>Notes on ASR, TTS, speech-to-speech systems, and GPU programming.</p>
+      <h1 class="lede">Notes on ASR, TTS, speech-to-speech systems, and GPU programming.</h1>
     </header>
 
-    <ul class="post-list writing-list">
-      <li v-for="post in posts" :key="post.path" class="post-item">
-        <NuxtLink :to="post.path">
-          <span class="post-title">{{ post.title }}</span>
-          <span class="post-meta">{{ formatDate(post.date) }}</span>
-        </NuxtLink>
-      </li>
-    </ul>
+    <div class="list-tools ruled rise" style="--i: 0">
+      <p class="count-line" role="status"><span>{{ shown.length }}</span> {{ shown.length === 1 ? 'article' : 'articles' }}</p>
+      <ListSearch v-model="query" label="Search articles" />
+    </div>
+    <PostGallery v-if="shown.length" :posts="shown" class="rise" style="--i: 1" />
+    <p v-else class="list-empty">No titles, summaries or topics match “{{ query.trim() }}”. The search in the top bar also looks inside posts.</p>
   </div>
 </template>
 
 <script setup>
 const { data: posts } = await useAsyncData('all-posts', () =>
-  queryCollection('blog').order('date', 'DESC').all()
+  queryCollection('blog').select('path', 'title', 'description', 'date', 'categories').order('date', 'DESC').all()
 )
 
-function formatDate(dateStr) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const month = d.toLocaleDateString('en-US', { month: 'short' })
-  const year = String(d.getFullYear()).slice(-2)
-  return `${month} '${year}`
-}
-
-useSeoMeta({
-  title: 'Writing — Anurag Kanade',
-  description: 'Notes on ASR, TTS, NLP, and machine learning.',
+const query = ref('')
+const shown = computed(() => {
+  const patterns = wordPatterns(query.value)
+  return posts.value.filter(p => matchesPost(p, patterns))
 })
+
+usePageSeo({
+  title: 'Writing on speech AI, GPUs, and TPUs — Anurag Kanade',
+  description: 'Articles on text-to-speech, speech-to-speech models, neural audio codecs, interpretability, GPUs, and TPUs.',
+})
+
+defineOgImage('ShareCard', { title: 'Writing on speech AI, GPUs, and TPUs', category: 'Writing', cover: posts.value?.[0]?.path })
 </script>

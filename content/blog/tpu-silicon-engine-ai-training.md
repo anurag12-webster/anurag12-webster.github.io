@@ -87,7 +87,7 @@ TPUs address these by co-designing hardware and software — XLA fuses operation
 
 ## XLA: The Compiler That Unlocks TPU Performance
 
-**[XLA (Accelerated Linear Algebra)](https://en.wikipedia.org/wiki/XLA_(software))** takes your TensorFlow/PyTorch/JAX code and:
+**[XLA (Accelerated Linear Algebra)](https://en.wikipedia.org/wiki/Accelerated_Linear_Algebra)** takes your TensorFlow/PyTorch/JAX code and:
 
 1. **Fuses operations** — Combines multiple ops into single kernels
 2. **Eliminates intermediate allocations** — Reduces memory traffic

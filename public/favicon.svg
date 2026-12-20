@@ -1,3 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <text y="80" font-size="80" text-anchor="middle" x="50">❄️</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>@media (prefers-color-scheme:dark){.b{fill:#faf9f5}.m{fill:#141413}}</style><rect class="b" width="64" height="64" rx="13" fill="#141413"/><path class="m" d="M22.38 50.28L12.5 50.28L25.96 13.72L38.09 13.72L51.5 50.28L41.62 50.28L31.97 19.79L22.38 50.28ZM41.72 41.09L22.17 41.09L22.17 33.78L41.72 33.78L41.72 41.09Z" fill="#faf9f5"/></svg>

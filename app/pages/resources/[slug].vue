@@ -72,16 +72,13 @@ if (!resource.value) {
 
 const more = computed(() => (resources.value || []).filter(r => r.stem !== resource.value.stem).slice(0, 3))
 
-const site = useSiteConfig()
-const absolute = path => (/^https?:\/\//.test(path) ? path : `${site.url}${path}`)
+const absolute = path => (/^https?:\/\//.test(path) ? path : `${SITE_URL}${path}`)
 
-useSeoMeta({
-  title: `${resource.value.title} — Resources`,
+usePageSeo({
+  title: `${resource.value.title} — Anurag Kanade`,
+  shareTitle: resource.value.title,
   description: resource.value.description,
-  ogTitle: resource.value.title,
-  ogDescription: resource.value.description,
   ogImage: resource.value.thumbnail ? absolute(resource.value.thumbnail) : undefined,
-  twitterCard: 'summary_large_image',
 })
 
 const copied = ref(false)
