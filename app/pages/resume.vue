@@ -79,9 +79,9 @@ const sections = [
 usePageSeo({
   title: 'Resume — Anurag Kanade, Senior AI Engineer',
   description: 'Resume of Anurag Kanade, Senior AI Engineer at Gnani.ai: text-to-speech training, speech evals, voice agents, and open-source speech models.',
-  shareTitle: 'Anurag Kanade, Senior AI Engineer',
+  shareTitle: 'Resume: Senior AI Engineer at Gnani.ai',
   schema: [{ '@type': 'ProfilePage', url: `${SITE_URL}/resume`, mainEntity: personSchema }],
 })
 
-defineOgImage('ShareCard', { title: 'Anurag Kanade, Senior AI Engineer', category: 'Resume' })
+defineOgImage('ShareCard', { title: 'Resume', category: 'Senior AI Engineer at Gnani.ai', cover: 'resume' })
 </script>

@@ -26,8 +26,9 @@ const shown = computed(() => {
 
 usePageSeo({
   title: 'Writing on speech AI, GPUs, and TPUs — Anurag Kanade',
+  shareTitle: 'Writing on speech AI, GPUs, and TPUs',
   description: 'Articles on text-to-speech, speech-to-speech models, neural audio codecs, interpretability, GPUs, and TPUs.',
 })
 
-defineOgImage('ShareCard', { title: 'Writing on speech AI, GPUs, and TPUs', category: 'Writing', cover: posts.value?.[0]?.path })
+defineOgImage('ShareCard', { title: 'Writing', category: 'Speech AI, GPUs, and TPUs', cover: 'writing' })
 </script>

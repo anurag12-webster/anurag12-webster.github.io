@@ -217,6 +217,49 @@ function branches(rand, [bg, ink, accent]) {
     + arcs.map(({ from, to, y, stroke }) => dot((from + to) / 2, y, 36, stroke) + dot(to, main, 36, stroke) + dot(to, main, 15, bg)).join('')
 }
 
+// Page covers, used on share cards. Cards show only the middle, x 395 to 1205.
+
+// Home: a voice on each side, their sound meeting in between
+function dialogue() {
+  const arcs = (x, fill) => Array.from({ length: 4 }, (_, i) => `<circle cx="${x}" cy="450" r="${255 + i * 78}" fill="none" stroke="${fill}" stroke-width="34"/>`).join('')
+  return rect(0, 0, W, H, '#e8c468') + arcs(395, INK) + arcs(1205, '#184f95') + dot(395, 450, 180, INK) + dot(1205, 450, 180, '#184f95')
+}
+
+// Writing: loose pages, each with a heading, a figure and lines of text
+function sheets(rand) {
+  const page = (x, y, turn, fill, ink, figure) => `<g transform="translate(${x} ${y}) rotate(${turn})">`
+    + rect(-215, -290, 430, 580, fill, 14) + rect(-165, -235, 250, 36, ink, 6) + rect(-165, -170, 330, 170, figure, 8)
+    + Array.from({ length: 6 }, (_, i) => rect(-165, 36 + i * 38, i === 5 ? 150 : 270 + rand() * 60, 14, ink, 7)).join('') + '</g>'
+  return rect(0, 0, W, H, '#ebcece') + page(1060, 330, 13, '#4a3aa7', '#dfdbfd', '#d97757') + page(560, 400, -11, INK, PAPER, '#6a9bcc') + page(815, 530, 3, PAPER, INK, '#788c5d')
+}
+
+// Work: a model, a dataset and a pull request, stacked
+function shelves(rand) {
+  const layers = [4, 6, 6, 3].map((count, i) => Array.from({ length: count }, (_, j) => [500 + i * 200, 150 + (j - (count - 1) / 2) * 44]))
+  const links = layers.slice(1).flatMap((layer, i) => layer.flatMap(b => layers[i].map(a => `M${a[0]} ${n(a[1])}L${b[0]} ${n(b[1])}`))).join('')
+  return rect(0, 0, W, 300, '#bcd1ca') + `<path d="${links}" stroke="${INK}" stroke-width="3" opacity="0.45"/>` + layers.flat().map(([x, y]) => dot(x, y, 16, INK)).join('')
+    + rect(0, 300, W, 300, INK) + grid(27, 5, (x, y) => rect(x * 60 + 4, 308 + y * 58, 52, 50, ['#30302e', '#30302e', '#e3dacc', '#6a9bcc', '#d97757'][Math.floor(rand() * 5)], 6))
+    + rect(0, 600, W, 300, '#d97757') + `<path d="M0 820H1600M520 820C620 820 590 690 700 690H900C1010 690 980 820 1080 820" fill="none" stroke="${PAPER}" stroke-width="22"/>`
+    + [[520, 820], [800, 690], [1080, 820]].map(([x, y]) => dot(x, y, 38, PAPER) + dot(x, y, 16, '#d97757')).join('')
+}
+
+// Resume: one step up per job, the current one marked
+function steps() {
+  const tops = [650, 430, 210]
+  return rect(0, 0, W, H, '#4a3aa7') + tops.map((y, i) => rect(i ? 395 + i * 270 : 0, y, i === 2 ? 700 : i ? 271 : 666, H - y, ['#8f84d8', '#dfdbfd', PAPER][i])).join('')
+    + tops.map((y, i) => dot(530 + i * 270, y - 76, 52, i === 2 ? '#d97757' : INK)).join('')
+}
+
+// Resources: a wall of files, one of them on its way down to you
+function files() {
+  const file = (x, y, fill, ink, live) => `<path d="M${x} ${y + 14}q0-14 14-14H${x + 130}L${x + 190} ${y + 60}V${y + 226}q0 14-14 14H${x + 14}q-14 0-14-14Z" fill="${fill}"/><path d="M${x + 130} ${y}V${y + 60}H${x + 190}Z" fill="${ink}"/>`
+    + (live
+      ? `<path d="M${x + 95} ${y + 88}V${y + 192}M${x + 52} ${y + 152}L${x + 95} ${y + 195}L${x + 138} ${y + 152}" fill="none" stroke="${ink}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`
+      : [100, 136, 172].map((dy, i) => rect(x + 32, y + dy, [126, 104, 70][i], 14, ink, 7)).join(''))
+  const fills = [['#184f95', '#cde2fb'], ['#cde2fb', '#184f95'], [INK, '#6a9bcc'], ['#cde2fb', '#184f95'], [PAPER, '#d97757'], ['#184f95', '#cde2fb'], [INK, '#6a9bcc'], ['#184f95', '#cde2fb'], ['#cde2fb', '#184f95']]
+  return rect(0, 0, W, H, '#6a9bcc') + grid(3, 3, (x, y) => file(455 + x * 250, 45 + y * 285, ...fills[y * 3 + x], x === 1 && y === 1))
+}
+
 const PALETTES = [
   ['#e3dacc', INK, '#d97757'],
   ['#bcd1ca', '#184f95', '#c46686'],
@@ -227,6 +270,12 @@ const PALETTES = [
 ]
 
 const MOTIFS = {
+  // Pages
+  home: dialogue,
+  writing: sheets,
+  work: shelves,
+  resume: steps,
+  resources: files,
   // Posts
   'shrinking-full-duplex-speech': duplex,
   'abliterating-a-diffusion-llm': direction,

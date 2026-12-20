@@ -84,10 +84,11 @@ const filtered = computed(() => {
 
 usePageSeo({
   title: 'Free ML resources — Anurag Kanade',
+  shareTitle: 'Free ML notes, cheatsheets, and datasets',
   description: 'Free notes, cheatsheets, datasets and code on ML, speech and GPUs.',
 })
 
-defineOgImage('ShareCard', { title: 'Free notes, cheatsheets, datasets and code', category: 'Resources', cover: '/blog/tts-datasets' })
+defineOgImage('ShareCard', { title: 'Resources', category: 'Free notes, cheatsheets, datasets, and code', cover: 'resources' })
 </script>
 
 <style scoped>

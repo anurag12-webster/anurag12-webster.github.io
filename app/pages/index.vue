@@ -95,9 +95,10 @@ const areas = computed(() => [
 
 usePageSeo({
   title: 'Anurag Kanade — Speech AI, ASR, and TTS',
+  shareTitle: 'Senior AI Engineer working on speech models',
   description: 'Anurag Kanade works on speech recognition (ASR), text-to-speech (TTS), and speech-to-speech models. Articles, open models, datasets, and open-source work.',
   schema: [websiteSchema, personSchema],
 })
 
-defineOgImage('ShareCard', { title: 'Speech recognition, text-to-speech, and speech-to-speech models' })
+defineOgImage('ShareCard', { title: 'Anurag Kanade', category: 'ASR, TTS, and speech-to-speech models', cover: 'home' })
 </script>

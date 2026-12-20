@@ -125,8 +125,9 @@ const shown = computed(() => {
 
 usePageSeo({
   title: 'Work: open speech models and datasets — Anurag Kanade',
+  shareTitle: 'Open speech models, datasets, and pull requests',
   description: 'Open speech and language models, including Halo Voice 1.1B and Rápido TTS, plus datasets on Hugging Face and merged pull requests to vLLM-Omni, Agno, and other projects.',
 })
 
-defineOgImage('ShareCard', { title: 'Open models, datasets, and pull requests', category: 'Work', cover: staticModels[0].link })
+defineOgImage('ShareCard', { title: 'Work', category: 'Models, datasets, and pull requests', cover: 'work' })
 </script>

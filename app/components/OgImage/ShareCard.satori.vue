@@ -19,8 +19,8 @@ const props = defineProps<{
   cover?: string
 }>()
 
-const size = props.title.length > 75 ? 42 : props.title.length > 45 ? 48 : 56
+const size = props.title.length > 75 ? 42 : props.title.length > 45 ? 48 : props.title.length > 14 ? 56 : 92
 // The middle of the 1600x900 cover, cropped to the card's right side
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="395 0 810 900" width="540" height="600">${coverArt(props.cover || '/blog/shrinking-full-duplex-speech')}</svg>`
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="395 0 810 900" width="540" height="600">${coverArt(props.cover || 'home')}</svg>`
 const art = `data:image/svg+xml;base64,${btoa(svg)}`
 </script>
