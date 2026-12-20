@@ -70,7 +70,7 @@
       <article class="post-body">
         <CoverArt :path="route.path" />
         <div class="prose">
-          <ContentRenderer :value="post" :components="{ audio: AudioPlayer }" />
+          <ContentRenderer :value="post" :components="contentTags" />
         </div>
 
         <section v-if="post.citations && post.citations.length" class="citations">
@@ -121,6 +121,9 @@
 
 <script setup>
 import AudioPlayer from '~/components/AudioPlayer.vue'
+
+// Kept out of the template: a new object on every render would rebuild all figures and tables
+const contentTags = { audio: AudioPlayer }
 
 const route = useRoute()
 const slug = route.params.slug
