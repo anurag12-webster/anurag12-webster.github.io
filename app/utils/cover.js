@@ -70,6 +70,17 @@ function quantize(rand) {
   }) + '</g>' + codes.map(c => dot(c.x, c.y, 24, INK)).join('')
 }
 
+// Sound squeezed down to a few tokens, then opened up again
+function squeeze(rand) {
+  const bars = Array.from({ length: 32 }, (_, i) => {
+    const x = 25 + i * 50
+    const far = Math.abs(x - 800)
+    const h = 90 + (far - 125) * (0.75 + rand() * 0.55)
+    return far < 130 ? '' : rect(x - 13, (H - h) / 2, 26, h, x < 800 ? INK : PAPER, 13)
+  }).join('')
+  return rect(0, 0, W, H, '#788c5d') + bars + grid(4, 4, (x, y) => rect(707 + x * 48, 357 + y * 48, 42, 42, ['#e8c468', PAPER, '#bcd1ca', INK][Math.floor(rand() * 4)], 8))
+}
+
 // A masked load: the block reads past the edge, and the overhang is masked out
 function kernel() {
   return rect(0, 0, W, H, '#e3dacc') + rect(900, 200, 700, 500, '#4a3aa7') + grid(16, 9, (x, y) => {
@@ -281,6 +292,7 @@ const MOTIFS = {
   'abliterating-a-diffusion-llm': direction,
   'tpu-silicon-engine-ai-training': systolic,
   'neural-audio-codec-rvq': quantize,
+  'neural-audio-codecs': squeeze,
   'teaching-models-to-write-kernels': kernel,
   'gpu-architecture-notes': chip,
   'tts-datasets': spectrogram,

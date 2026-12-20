@@ -70,7 +70,7 @@
       <article class="post-body">
         <CoverArt :path="route.path" />
         <div class="prose">
-          <ContentRenderer :value="post" />
+          <ContentRenderer :value="post" :components="{ audio: AudioPlayer }" />
         </div>
 
         <section v-if="post.citations && post.citations.length" class="citations">
@@ -120,6 +120,8 @@
 </template>
 
 <script setup>
+import AudioPlayer from '~/components/AudioPlayer.vue'
+
 const route = useRoute()
 const slug = route.params.slug
 

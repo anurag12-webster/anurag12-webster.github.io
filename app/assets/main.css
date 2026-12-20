@@ -2113,6 +2113,127 @@ h1.lede {
   margin-left: auto;
 }
 
+.player {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--fg);
+  background: var(--code-bg);
+}
+
+@media (max-width: 720px) {
+  .player {
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Clips meant to be compared sit close together */
+.player + .player,
+p:has(> .player) + p:has(> .player) > .player {
+  margin-top: -1rem;
+}
+
+.player-button,
+.player-button:hover {
+  width: 36px;
+  height: 36px;
+}
+
+.player-button svg {
+  fill: currentColor;
+  stroke-width: 1.6;
+}
+
+.player-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.player-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.player-title {
+  font-weight: 600;
+}
+
+.player-note,
+.player-error {
+  color: var(--fg-muted);
+}
+
+.player-note {
+  white-space: nowrap;
+}
+
+.player-track {
+  position: relative;
+  display: block;
+  height: 32px;
+  border-radius: var(--radius-xs);
+}
+
+.player-track:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.player-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--fg) 30%, transparent);
+}
+
+.player-wave-done {
+  fill: var(--fg);
+  clip-path: inset(0 calc(100% - var(--played)) 0 0);
+}
+
+.player-wave.ready path {
+  transform-origin: center;
+  animation: wave-in 0.4s ease-out;
+}
+
+@keyframes wave-in {
+  from { transform: scaleY(0.1); }
+}
+
+/* The real control: invisible, on top of the waveform */
+.player-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.player-time {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .table-scroll {
   margin: 2rem 0;
   overflow-x: auto;
