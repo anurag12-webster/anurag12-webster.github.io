@@ -2325,6 +2325,11 @@ h1.lede {
     justify-self: start;
   }
 
+  /* Just the A on phones */
+  .wordmark .fold {
+    display: none;
+  }
+
   .nav-right {
     grid-column: 2;
   }
