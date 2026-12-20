@@ -26,11 +26,11 @@ const speech = (count, seed) => { const r = prng(seed); return Array.from({ leng
   const rows = [['CD, stereo', 1411.2, 0], ['Raw 24 kHz speech', 384, 0], ['MP3, typical', 128, 0], ['Opus, speech', 24, 0], ['DAC, 44.1 kHz', 7.75, 1], ['EnCodec', 6, 1], ['Mimi', 1.1, 1], ['NeuCodec', 0.8, 1]]
   const x = log(0.5, 2000, 215, 690)
   const y = i => 96 + i * 42
-  save('bitrates', 760, 474, [
+  save('bitrates', 760, 492, [
     dot(30, 34, 6, C.ink), text(44, 40, 'Classic', { size: 17 }), dot(130, 34, 6, C.clay), text(144, 40, 'Neural codec', { size: 17 }),
     [1, 10, 100, 1000].map(v => path(`M${x(v)} 66V418`, C.line, 1) + text(x(v), 444, v.toLocaleString('en'), { size: 16, fill: C.muted, anchor: 'middle' })),
     rows.map(([name, v, neural], i) => text(24, y(i) + 6, name) + dot(x(v), y(i), 7, neural ? C.clay : C.ink, C.paper) + text(x(v) + (v > 1000 ? -14 : 14), y(i) + 6, v > 1000 ? '1,411' : String(v), { size: 17, anchor: v > 1000 ? 'end' : 'start' })),
-    text(452, 466, 'Kilobits per second (each line is 10 times the last)', { size: 16, fill: C.muted, anchor: 'middle' }),
+    text(452, 472, 'Kilobits per second (each line is 10 times the last)', { size: 16, fill: C.muted, anchor: 'middle' }),
   ])
 }
 
@@ -158,6 +158,18 @@ save('split-quantizer', 760, 360, [
     sets.map(([, c, p]) => poly(p.map(([a, b]) => [x(a), y(b)]), c, 2) + p.map(([a, b]) => dot(x(a), y(b), 6.5, c, C.paper)).join('')),
     text(x(24), y(3.59) - 16, 'EnCodec', { weight: 700, anchor: 'end' }), text(x(4.4), y(3.1) - 16, 'Mimi', { weight: 700, anchor: 'middle' }),
     text(x(1.1) - 14, y(1.77) - 8, '8 codebooks', { size: 16, fill: C.muted, anchor: 'end' }), text(x(6) + 14, y(2.56) + 14, '8 codebooks', { size: 16, fill: C.muted }),
+  ])
+}
+
+/* PESQ after scrambling one Mimi codebook, mean of 6 clips, from scramble.py */
+{
+  const data = [2.03, 1.05, 1.3, 1.56, 1.79, 1.9, 1.96, 2.02], y = linear(1, 2.5, 330, 70)
+  save('scrambled', 760, 412, [
+    text(24, 32, 'PESQ, higher is better', { size: 17, fill: C.muted }),
+    [1, 1.5, 2, 2.5].map(v => path(`M74 ${y(v)}H736`, C.line, 1) + text(62, y(v) + 6, v.toFixed(1), { size: 16, fill: C.muted, anchor: 'end' })),
+    path(`M74 ${y(2.23)}H736`, C.muted, 1.5, { dash: '6 4' }), text(736, y(2.23) - 10, 'Nothing scrambled: 2.23', { size: 17, fill: C.muted, anchor: 'end' }),
+    data.map((v, i) => { const cx = 122 + i * 80, top = y(v); return path(`M${cx - 12} 330V${top + 2}q0-2 2-2h20q2 0 2 2V330Z`, 'none', 0, { fill: i ? C.blue : C.clay }) + text(cx, top - 10, v.toFixed(2), { size: 17, weight: 700, anchor: 'middle' }) + text(cx, 356, i + 1, { size: 17, anchor: 'middle' }) }),
+    text(122, 382, 'semantic', { size: 16, fill: C.muted, anchor: 'middle' }), text(430, 400, 'Codebook replaced with random tokens', { size: 17, fill: C.muted, anchor: 'middle' }),
   ])
 }
 

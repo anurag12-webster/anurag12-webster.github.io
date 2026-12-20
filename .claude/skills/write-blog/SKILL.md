@@ -38,7 +38,11 @@ The voice:
 
 - Open with an italic paragraph that says why the thing matters, then `---`.
 - Talk to the reader as "we" and "you". Short paragraphs, two to four sentences. Simple words.
-- Start with the problem, then bring in the idea that solves it: "But what if…", "Enter vector quantization…", "Let's break down…", "Before we jump into…". Use each of these once or twice, not in every section.
+- Start with the problem, then bring in the idea that solves it. Let the content do the joining: at most three or four signpost lines in a whole post ("Let's break down…", "But what if…", "Enter…", "A few things stand out").
+- Vary the rhythm. Watch for pairs of short, contrasting sentences ("X got worse. People liked it more.") and join most of them. Mix in longer sentences that carry a reason.
+- Say exactly how far a claim goes. No "any", "every" or "always" unless it is true, and do not give models feelings or wishes.
+- Put real experience in. Look for it in the user's earlier posts (`content/blog/`), in their repos, or in an experiment run for the post, and link to it. Ask the user for one or two observations if there are none.
+- Never make up what the user felt, expected or did. First person only where a post, a run or the user backs it up.
 - Explain a term the first time it appears, in bold.
 - Order: plain words, then the figure, then the formula, then a few lines of code.
 - Follow every formula with a "where:" list that names the symbols.

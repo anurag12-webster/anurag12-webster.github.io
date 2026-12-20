@@ -6,13 +6,15 @@ date: "2026-12-20"
 categories: ["speech-synthesis", "codecs", "quantization"]
 ---
 
-*A language model reads tokens, and sound does not come in tokens. It comes as tens of thousands of numbers every second. So before a model can speak, something has to turn sound into a short list of symbols, and then turn those symbols back into a voice you would recognise. That something is a neural audio codec, and a lot of modern speech models are built on top of one.*
+*A language model reads tokens, and sound does not come in tokens. It comes as tens of thousands of numbers every second. Before a model can speak, something has to turn sound into a short list of symbols, and then turn those symbols back into a voice you would recognise. That is the job of a neural audio codec, and a lot of modern speech models are built on top of one.*
 
 ---
 
 ## Who This Is For
 
-In my [RVQ post](/blog/neural-audio-codec-rvq) we looked at one part of a codec, the quantizer. This one covers the whole thing. We will start from what a sound file is, build up each part of a codec, and end with the models people use today, with their papers and code.
+In my [RVQ post](/blog/neural-audio-codec-rvq) we looked at one part of a codec, the quantizer. This one covers the whole thing, from what a sound file is to the models people use today, with their papers and code.
+
+Earlier this year I trained a [small full-duplex speech model](/blog/shrinking-full-duplex-speech) on top of Mimi, and its hardest problem came down to how the codec splits up sound. Some of those lessons are in here, along with a few experiments run for this post.
 
 If you are new, read it top to bottom. If you already know how RVQ works, jump to [semantic tokens](#semantic-and-acoustic-tokens) or the [table of codecs](#the-codecs-their-papers-and-their-code).
 
@@ -26,11 +28,9 @@ CD audio is stereo at 44,100 samples a second, which comes to 1,411 kbps. That n
 
 ![How many kilobits each format spends on one second of sound. Neural codecs sit far below the formats we grew up with.](/figures/neural-audio-codecs/bitrates.svg)
 
-Formats like MP3 and Opus already brought this down a lot. They work because people studied hearing and wrote rules by hand: which frequencies we notice, and which get hidden behind louder ones. Those rules are good, but they are fixed.
+Formats like MP3 and Opus already brought this down a lot. They work because people studied hearing and wrote rules by hand: which frequencies we notice, and which get hidden behind louder ones. A neural codec learns its own rules from data, by compressing a lot of audio and being scored on how well it can rebuild it.
 
-But what if a model could learn the rules from data instead?
-
-> **NOTE:** There are two reasons to want this. The first is the old one: smaller files and cheaper calls. The second is newer and drives most of the research today: a language model needs sound as a short sequence of tokens.
+> **NOTE:** Smaller files and cheaper calls are the old reason to care about this. The newer one, which drives most of the research today, is that a language model needs sound as a short sequence of tokens.
 
 ---
 
@@ -46,8 +46,6 @@ Nearly every codec in this post has the same three parts.
 
 All three are trained together, so the encoder learns to keep what the decoder needs. [SoundStream](https://arxiv.org/abs/2107.03312) set this pattern in 2021. In its listening tests, SoundStream at 3 kbps beat Opus at 12 kbps.
 
-Let's break down each part.
-
 ## The Encoder: From Samples to Frames
 
 The encoder is usually a stack of **strided convolutions**. A convolution with stride 4 moves forward four steps at a time, so its output is four times shorter than its input. Stack a few and the sequence shrinks quickly.
@@ -60,7 +58,7 @@ So 1,920 samples become one vector. At 24,000 samples a second that is 80 ms of 
 
 ![One 80 ms frame of sound on its way through Mimi's encoder. Each layer makes the sequence shorter.](/figures/neural-audio-codecs/strides.svg)
 
-The sequence gets shorter, but each step gets richer. By the end, one vector holds 512 values that describe what happened in those 80 ms.
+By the end, a single vector of 512 values has to describe everything that happened in those 80 ms.
 
 Newer encoders add other layers on top:
 
@@ -68,15 +66,15 @@ Newer encoders add other layers on top:
 - **Transformer layers**, in Mimi, to look across a longer stretch of sound
 - **No convolutions at all**, in [MOSS](https://arxiv.org/abs/2602.10934), which is a transformer from end to end
 
-### Can It Run Live?
+### Streaming
 
-A normal convolution looks at samples on both sides of the current one. That is fine for a file, but in a live call the right side has not happened yet.
-
-A **causal** convolution only looks back. This is what lets a codec stream.
+A normal convolution looks at samples on both sides of the current one. That is fine for a file, but in a live call the right side has not happened yet. A **causal** convolution only looks back, which is what lets a codec stream.
 
 ![A normal convolution needs future audio. A causal one does not, so it can run during a call.](/figures/neural-audio-codecs/causal.svg)
 
-EnCodec's 24 kHz model streams 320 samples at a time, about 13 ms. Mimi waits for one 80 ms frame. If you are building a voice agent, check this before you check anything else.
+EnCodec's 24 kHz model streams 320 samples at a time, about 13 ms, while Mimi has to collect a full 80 ms frame before it can produce a token.
+
+For a real-time voice agent, I would look at frame length, lookahead and buffering before comparing sound quality, because all three come straight out of your latency budget. Frame length also sets the pace for the model behind the codec: at 12.5 Hz it has 80 ms to finish each step, and at 75 Hz it has 13. The codec's own compute can be small: on a Mac's CPU, Mimi encoded a 5.5-second clip in about 0.12 seconds and decoded it in about the same.
 
 ---
 
@@ -91,7 +89,7 @@ where:
 - $\mathbf{c}_j$ is entry number $j$ in the codebook
 - $k$ is the token we keep
 
-A codebook with 1,024 entries needs 10 bits per token, since $2^{10} = 1024$. That gives us the most useful formula in this post:
+A codebook with 1,024 entries needs 10 bits per token, since $2^{10} = 1024$. Multiply that by how many tokens you keep each second and you have the bitrate:
 
 $$\text{bitrate} = \text{frame rate} \times \text{codebooks} \times \log_2(\text{codebook size})$$
 
@@ -106,13 +104,13 @@ print(bitrate_kbps(12.5, 8, 2048))   # Mimi with 8 codebooks:    1.1
 print(bitrate_kbps(50, 1, 65536))    # NeuCodec:                 0.8
 ```
 
-With this you can read any codec paper. Find the three numbers, and you know what it costs.
+For codecs that use a fixed frame rate and equal codebooks, those three numbers tell you the cost. SNAC and Qwen3-TTS need one more step, since their codebooks differ in speed or size and have to be added up one by one.
 
 ### One Codebook Is Rarely Enough
 
 Say we want EnCodec at 6 kbps with a single codebook. At 75 frames a second that is 80 bits a frame, which means a codebook with $2^{80}$ entries. No computer can store that.
 
-So the question becomes how to spend many bits per frame without a giant list. This is where codecs differ the most.
+The way around it is to spend those bits across several smaller choices, and codecs differ a lot in how they arrange them.
 
 ![Four ways to lay out tokens over the same stretch of time. Each block is one token.](/figures/neural-audio-codecs/token-layouts.svg)
 
@@ -124,7 +122,7 @@ So the question becomes how to spend many bits per frame without a giant list. T
 
 4. **Single codebook.** One larger codebook and one token per frame. [WavTokenizer](https://arxiv.org/abs/2408.16532), [BigCodec](https://arxiv.org/abs/2409.05377) and [NeuCodec](https://arxiv.org/abs/2509.09550) do this. It is the simplest for a language model, and the hardest on the decoder.
 
-### How Do You Train Through a Lookup?
+### Training Through a Lookup
 
 Picking the nearest entry has no useful gradient, so training would stop at the quantizer. The usual fix is the **straight-through estimator**: use the quantized vector going forward, and pretend the step never happened going backward.
 
@@ -141,19 +139,19 @@ where $\text{sg}$ means "stop gradient", so only the encoder moves. Both ideas c
 
 ### Codebook Collapse
 
-Here is a problem you will hit if you ever train one of these. You make a codebook with 16,384 entries, and the model ends up using a quarter of them. The rest are dead weight.
+A bigger codebook should mean more detail, but only if the model uses it. When WavTokenizer was trained with 16,384 entries, it ended up using 27% of them. At 4,096 it used all of them.
 
-![How much of the codebook WavTokenizer used at each size. Past 4,096 entries, a bigger list mostly adds entries nobody picks. Data from the WavTokenizer paper.](/figures/neural-audio-codecs/codebook-use.svg)
+![How much of the codebook WavTokenizer used at each size. Data from the WavTokenizer paper.](/figures/neural-audio-codecs/codebook-use.svg)
 
 The common fixes:
 
 - **Replace dead entries.** EnCodec swaps unused entries for vectors from the current batch.
 - **Look up in a small space.** [DAC](https://arxiv.org/abs/2306.06546) projects the vector down to 8 dimensions and normalises it before searching, so entries are easier to reach.
-- **Do not learn a codebook at all.** This is the next idea.
+- **Do not learn a codebook at all.** This is what FSQ does, below.
 
 ### Finite Scalar Quantization
 
-Enter [FSQ](https://arxiv.org/abs/2309.15505), which is almost too simple. Squash the vector down to a few numbers, limit the range of each one, and round it. Every combination of rounded values is a token.
+[FSQ](https://arxiv.org/abs/2309.15505) squashes the vector down to a few numbers, limits the range of each one, and rounds it. Every combination of rounded values is a token.
 
 ![Both panels show the same made-up points. VQ learns where its entries go, FSQ uses a fixed grid.](/figures/neural-audio-codecs/vq-fsq.svg)
 
@@ -165,8 +163,8 @@ import numpy as np
 levels = np.array([8, 7, 6, 6])
 
 def fsq(z):
-    """z: four numbers from the encoder. Returns a token and the rounded vector."""
-    squashed = (np.tanh(z) + 1) / 2 * (levels - 1)   # each value now sits in 0..level-1
+    """Four numbers in, one token and the rounded vector out."""
+    squashed = (np.tanh(z) + 1) / 2 * (levels - 1)   # 0 to level - 1
     digits = np.round(squashed).astype(int)
     place = np.cumprod([1, *levels[:-1]])            # 1, 8, 56, 336
     token = int((digits * place).sum())
@@ -179,9 +177,7 @@ There is no codebook to learn, so there is nothing to collapse and no commitment
 
 ### Quantizer Dropout
 
-One more trick. During training, use a random number of codebooks for each example. The decoder then learns to work with any number of them, and you get one model that covers many bitrates. This is how EnCodec goes from 1.5 to 24 kbps without retraining.
-
-It is not free. The DAC authors found that it hurts quality when all codebooks are on, so they apply it to only some of the training examples.
+If you use a random number of codebooks for each training example, the decoder learns to work with any number of them, and one model covers many bitrates. This is how EnCodec goes from 1.5 to 24 kbps without retraining. The DAC authors found that it also hurts quality when all codebooks are on, so they apply it to only some of the training examples.
 
 ---
 
@@ -189,7 +185,7 @@ It is not free. The DAC authors found that it hurts quality when all codebooks a
 
 The decoder is usually the encoder in reverse: upsampling layers that bring 12.5 or 75 frames a second back up to 24,000 samples. Many borrow from vocoders. [NanoCodec](https://arxiv.org/abs/2508.05835) uses a [HiFi-GAN](https://arxiv.org/abs/2010.05646) decoder, and NeuCodec uses a [Vocos](https://arxiv.org/abs/2306.00814) head that predicts a spectrogram and inverts it.
 
-The harder question is what "good" means. If you only compare samples, the model plays safe and averages things out, and you get muffled speech. So codecs mix several losses. EnCodec's version looks like this:
+Choosing what to train it on is harder. A model scored only on matching samples tends to average over the details it is unsure about, and the speech comes out muffled, so codecs mix several losses. EnCodec's version looks like this:
 
 $$\mathcal{L} = \lambda_t \ell_t + \lambda_f \ell_f + \lambda_g \ell_g + \lambda_{feat} \ell_{feat} + \lambda_w \ell_w$$
 
@@ -200,28 +196,32 @@ where:
 - $\ell_{feat}$ compares what the discriminator sees inside for both
 - $\ell_w$ is the commitment loss
 
-The adversarial part is what makes the output sound crisp. The discriminator does not care whether you matched every sample. It only cares whether the result sounds real.
-
-Mimi took this further and dropped the reconstruction losses, training with only the adversarial ones. Keep that in mind, because it makes a great story when we get to metrics.
+The adversarial part does most of the work of making the output sound crisp. It rewards audio that a discriminator cannot tell from a real recording, even where the samples do not line up with the original. Mimi went as far as dropping the reconstruction losses and keeping only the adversarial ones, with a result we will come back to under metrics.
 
 ---
 
 ## Semantic and Acoustic Tokens
 
-Everything so far treats a codec as a compressor. Here is where speech models changed the goal.
-
-A codec trained only to rebuild sound packs its tokens with whatever helps, including room noise and the microphone. A language model wants something else: tokens that track **what was said**. [AudioLM](https://arxiv.org/abs/2209.03143) made the split popular:
+A codec trained only to rebuild sound packs its tokens with whatever helps, including room noise and the microphone. That is fine for compression. A language model is better served by tokens that track **what was said**, with the rest kept separate. [AudioLM](https://arxiv.org/abs/2209.03143) made the split popular:
 
 - **Semantic tokens** carry the content, such as phonemes and words
 - **Acoustic tokens** carry the voice, the emotion and the room
 
-AudioLM used two separate models for this. Newer codecs do both at once. Mimi gives its first codebook a different job: during training, it has to match features from [WavLM](https://arxiv.org/abs/2110.13900), a model that understands speech. The other seven handle the sound.
+AudioLM used two separate models for this, and newer codecs do both at once. In Mimi, the first codebook is trained to match features from [WavLM](https://arxiv.org/abs/2110.13900), a model that learned the structure of speech from unlabelled recordings. The other seven handle the sound.
 
 ![Mimi's split quantizer. WavLM teaches the semantic codebook during training and is not needed after that.](/figures/neural-audio-codecs/split-quantizer.svg)
 
-Why run them side by side and not one after the other? Because the two goals fight. In the Mimi paper, pushing meaning into a normal RVQ lowered the sound quality. Splitting it raised the listening score from 57.8 to 64.0.
+The two run side by side because the goals conflict. In the Mimi paper, pushing meaning into a normal RVQ lowered the sound quality, and splitting the two raised the listening score from 57.8 to 64.0.
 
-Others solved it in their own way:
+How separate are they in practice? To find out, I took six clips from three speakers, replaced one codebook at a time with random tokens, and decoded the result.
+
+![PESQ after replacing one Mimi codebook with random tokens. Mean of six LibriTTS clips from three speakers. PESQ starts at about 1, so the axis does too.](/figures/neural-audio-codecs/scrambled.svg)
+
+In an ordinary RVQ, codebook 1 would matter most. Here, scrambling it took PESQ from 2.23 to 2.03, about the same as scrambling the last one. Codebook 2 is the one that breaks everything: PESQ falls to 1.05, close to the bottom of the scale, and STOI, which estimates how understandable speech is, goes from 0.92 to 0.29. It is the first acoustic codebook, so the other six are corrections to something that is no longer there. After it, the damage shrinks step by step, which is RVQ behaving as expected.
+
+If you are setting loss weights for a model that predicts Mimi tokens, this is worth knowing. Getting the semantic codebook right tells you very little about how the output will sound.
+
+Other codecs split meaning from sound in different ways:
 
 - [SpeechTokenizer](https://arxiv.org/abs/2308.16692) teaches the first RVQ codebook with HuBERT features
 - [X-Codec](https://arxiv.org/abs/2408.17175) feeds semantic features in before the quantizer
@@ -231,17 +231,32 @@ Others solved it in their own way:
 
 ## Why Language Models Care About Token Rate
 
-A language model pays for every token it writes. So for speech models, bitrate matters less than **tokens per second**.
+For a model that generates speech, **tokens per second** usually matters more than bitrate. A model that writes one token at a time runs once per token, and longer sequences also cost more memory and attention.
 
 ![Tokens needed for one second of audio. For a model that writes one token at a time, this is the speed limit.](/figures/neural-audio-codecs/tokens-per-second.svg)
 
-For a ten-second reply, EnCodec at 6 kbps needs 6,000 tokens. Mimi with 8 codebooks needs 1,000, and NeuCodec needs 500. Same length of speech, very different wait.
+For a ten-second reply, EnCodec at 6 kbps needs 6,000 tokens. Mimi with 8 codebooks needs 1,000, and NeuCodec needs 500.
 
 There are ways to avoid writing them one by one. [MusicGen](https://arxiv.org/abs/2306.05284) made the **delay pattern** popular: shift each codebook one step later than the one above it, and predict one token from each codebook at every step.
 
 ![Four frames with four codebooks. Written one by one they take 16 steps. Shifted, they take 7.](/figures/neural-audio-codecs/delay-pattern.svg)
 
 This keeps the order that RVQ needs, since codebook 2 for a frame is only predicted after codebook 1 for that frame. Moshi goes another way: a big transformer runs once per frame, and a small one writes the codebooks inside that frame.
+
+### Fine Codebooks Are Hard to Predict
+
+Token rate is only half the cost. The later RVQ codebooks hold what was left over after everything before them, so they look close to noise and are hard to learn.
+
+I ran into this with my [duplex model](/blog/shrinking-full-duplex-speech). The text was coherent and the speech had the right rhythm, but the audio was garbled and the overall loss did not say why. Logging the loss for each codebook did. These are from a run that was deliberately overfitting 32 dialogs, where every number should head towards zero:
+
+| Mimi codebook | Loss at step 20 | Loss at step 1,500 |
+|---|---|---|
+| 1 (semantic) | 0.45 | 0.29 |
+| 2 | 3.31 | 1.25 |
+| 5 | 4.64 | 2.04 |
+| 8 | 5.43 | 3.21 |
+
+The model had nearly solved the semantic codebook and was still struggling with the rest. Put that next to the scrambling test, where codebook 2 carries most of the sound, and garbled audio is what you would expect. If you train on RVQ tokens, log the loss per codebook from the first run.
 
 ---
 
@@ -269,17 +284,17 @@ You can see the difference too. These are spectrograms: time runs left to right,
 
 ![The same line as spectrograms. With one codebook, Mimi gives a smear with no pauses in it. Eight bring back the words, the gaps and the fine stripes of a voice.](/figures/neural-audio-codecs/spectrograms.svg)
 
-The one-codebook version is worth a second look. That first codebook is the semantic one, trained to track what was said. It may know the words, but it cannot make a voice on its own.
+Listen for the silence in the one-codebook version, or the lack of it. In the quietest parts of the original, Mimi with one codebook sits at about -28 dB where the recording is at -55 dB, nearly as loud as its speech. Add the second codebook and the pauses come back, which fits the scrambling result above.
 
-And here is what happens when you keep adding codebooks:
+Quality keeps rising as you add more:
 
 ![PESQ score on this one clip as bitrate goes up. Each dot on a line adds more codebooks to the same model.](/figures/neural-audio-codecs/clip-quality.svg)
 
-Both lines keep climbing, but every step along a line doubles the bits. Mimi also stays ahead of EnCodec at the same bitrate. This is a single clip, so treat it as a demo and not a benchmark.
+Every dot on a line costs twice the bits of the one before it, and Mimi stays ahead of EnCodec at matching bitrates. This is a single clip, so treat it as a demo and not a benchmark.
 
 ---
 
-## How Do You Measure a Codec?
+## Measuring a Codec
 
 These are the metrics you will meet in papers:
 
@@ -292,26 +307,24 @@ These are the metrics you will meet in papers:
 | WER | Whether speech recognition still gets the words right | Lower |
 | MUSHRA | People listen and score it, 0 to 100 | Higher |
 
-Now the Mimi story. The team trained two versions of the same codec, one with the usual mix of losses and one with only adversarial losses. Here is their result:
+None of the automatic ones can be trusted alone. The Mimi team trained two versions of the same codec, one with the usual mix of losses and one with only the adversarial losses:
 
 | Version | ViSQOL (automatic) | MUSHRA (people) |
 |---|---|---|
 | Usual mix of losses | 2.82 | 58.8 |
 | Adversarial losses only | 1.84 | 81.0 |
 
-The automatic score said the second version was much worse. People liked it far more. So use metrics to catch problems, and use your ears to pick a winner.
+ViSQOL ranked the second version well below the first, and listeners preferred it by more than 20 points. Metrics are good for catching regressions. Picking a winner still takes listening.
 
 ## The Benchmark
 
-[codec.audio](https://codec.audio/codecs) runs many open codecs on the same speech and lets you listen to every output, which makes it the best place to compare them. Its test set is VoxLingua107, real recordings in many languages with plenty of noise.
+[codec.audio](https://codec.audio/codecs) runs many open codecs on the same speech and lets you listen to every output. Its test set is VoxLingua107, real recordings in many languages with plenty of noise.
 
 ![Quality against bitrate. Lines join settings of the same model, grey dots are codecs with one setting. Data from codec.audio, read on 20 December 2026.](/figures/neural-audio-codecs/benchmark.svg)
 
-A few things stand out:
+Every line goes up and to the right, so more bits still buy more quality within a model. MOSS leads at every bitrate it runs at, though codec.audio counts about 2.1 billion parameters for it. MOSS-Nano gets by with 22 million and roughly matches Mimi, so size is not the whole story.
 
-1. **Bits still matter.** Every line goes up and to the right.
-2. **Size helps.** MOSS leads at every bitrate it runs at, but codec.audio counts about 2.1 billion parameters. MOSS-Nano has 22 million and still keeps up with Mimi.
-3. **PESQ is not the goal for everyone.** FACodec sits low for its bitrate, but it was built to separate voice from content, and PESQ gives no credit for that.
+FACodec looks poor for its bitrate here, but it was built to separate voice from content, and PESQ gives no credit for that.
 
 > **NOTE:** PESQ compares against the original recording. If the original is noisy and a codec cleans it up, PESQ calls that a mistake. Read these numbers next to the audio samples.
 
@@ -344,9 +357,9 @@ Tokens are written as frames per second × codebooks.
 
 Check the licence on the model page before you ship anything. The code and the weights do not always share one.
 
-## So Which One Should You Use?
+## Choosing One
 
-Start from what you are building:
+It depends on what you are building:
 
 - **A live voice agent.** Pick something causal with a low frame rate: Mimi or the Qwen3-TTS tokenizer.
 - **A text-to-speech model on top of an LLM.** One token per frame keeps things simple: NeuCodec or BigCodec. SNAC is a good middle ground.
@@ -354,7 +367,9 @@ Start from what you are building:
 - **Voice conversion.** FACodec, since it already separates the speaker from the words.
 - **Learning how this works.** EnCodec. The code is short enough to read, and most papers compare against it.
 
-Whatever you pick, test it on your own audio first. If the codec cannot rebuild your speaker or your language, no model trained on its tokens will either.
+Whatever you pick, encode and decode your own audio first and listen to it. The codec's reconstruction is the ceiling for any model that speaks through it.
+
+Keep that round trip around as a test, too. When my duplex model came out garbled, decoding the stored training tokens straight through Mimi gave clean speech, which ruled out the data pipeline without a training run. I did it after my second run. It should have come before the first.
 
 ## Run One Yourself
 
@@ -378,7 +393,7 @@ print(codes.shape)   # (batch, codebooks, frames)
 sf.write("rebuilt.wav", rebuilt[0, 0].numpy(), rate)
 ```
 
-Try `num_quantizers=1`, then 2, then 4, and listen each time. It is the quickest way to hear what each codebook adds.
+Try `num_quantizers=1`, then 2, then 4, and listen to what each one adds.
 
 ## Where to Go Next
 
