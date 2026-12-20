@@ -1,5 +1,5 @@
 // The resume. The PDF on Google Drive has the same text, so update both together.
-export const RESUME_PDF = 'https://drive.google.com/uc?export=download&id=11PAI9DTdlqDPHTIP5WzOGTDWdn9w0hPG'
+export const RESUME_PDF = 'https://drive.google.com/uc?export=download&id=1E3yY78GqZ4-a0bz29YzjcWIZ1CE8YcsL'
 
 export const skills = [
   ['Programming', 'Python, C, Go, TypeScript'],
